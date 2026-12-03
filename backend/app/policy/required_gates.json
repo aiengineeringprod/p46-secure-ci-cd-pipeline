@@ -1,0 +1,34 @@
+{
+  "policy_version": "2026-12-03.1",
+  "required_signer_workflow": "release.yml",
+  "gates": [
+    {"id": "lint", "title": "Lint and format", "stage": "lint"},
+    {"id": "unit_tests", "title": "Unit tests", "stage": "test"},
+    {"id": "sast", "title": "Static analysis (SAST)", "stage": "security"},
+    {"id": "dependency_audit", "title": "Dependency audit", "stage": "security"},
+    {"id": "secret_scan", "title": "Secret scanning", "stage": "security"},
+    {"id": "container_build", "title": "Container build", "stage": "package"},
+    {"id": "sbom", "title": "SBOM generation", "stage": "package"},
+    {"id": "signature", "title": "Artifact signature", "stage": "release"},
+    {"id": "approval", "title": "Human approval (four eyes)", "stage": "release"}
+  ],
+  "profiles": {
+    "pull_request": {
+      "title": "Pull request: fast checks",
+      "gates": ["lint", "unit_tests", "sast", "dependency_audit", "secret_scan"]
+    },
+    "deploy": {
+      "title": "Deploy: every gate, including approval",
+      "gates": ["lint", "unit_tests", "sast", "dependency_audit", "secret_scan", "container_build", "sbom", "signature", "approval"]
+    }
+  },
+  "thresholds": {
+    "min_unit_tests": 1,
+    "sast_max_high": 0,
+    "dependency_max_high": 0,
+    "dependency_max_critical": 0,
+    "secret_max_findings": 0,
+    "lint_max_errors": 0,
+    "approval_roles": ["reviewer", "operator"]
+  }
+}

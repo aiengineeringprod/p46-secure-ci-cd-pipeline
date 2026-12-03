@@ -1,0 +1,954 @@
+{
+  "schema": "p46-scenarios/v1",
+  "scenarios": [
+    {
+      "id": "all-gates-passed",
+      "title": "Every gate passed",
+      "description": "All nine gates passed on the commit, and a reviewer other than the author approved it.",
+      "expected": {
+        "pull_request": "allow",
+        "deploy": "allow"
+      },
+      "run": {
+        "repo": "acme/agent-platform",
+        "branch": "main",
+        "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+        "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+        "submitted_by": "ana-author"
+      },
+      "evidence": {
+        "lint": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "ruff",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/lint/ruff.txt",
+          "metrics": {
+            "errors": 0
+          }
+        },
+        "unit_tests": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "pytest",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/test/junit.xml",
+          "metrics": {
+            "passed": 84,
+            "failed": 0
+          }
+        },
+        "sast": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "bandit",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/sast/bandit.json",
+          "metrics": {
+            "high": 0,
+            "medium": 2,
+            "low": 5
+          }
+        },
+        "dependency_audit": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "pip-audit",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/deps/pip-audit.json",
+          "metrics": {
+            "critical": 0,
+            "high": 0
+          }
+        },
+        "secret_scan": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "gitleaks",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/secrets/gitleaks.json",
+          "metrics": {
+            "findings": 0
+          }
+        },
+        "container_build": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "docker-buildx",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+          "evidence_ref": "artifacts/image/build.json",
+          "metrics": {
+            "non_root": true
+          }
+        },
+        "sbom": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "syft",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+          "evidence_ref": "artifacts/sbom/sbom.cdx.json",
+          "metrics": {
+            "format": "cyclonedx-json",
+            "components": 142,
+            "subject_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4"
+          }
+        },
+        "signature": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "cosign",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+          "evidence_ref": "artifacts/sign/cosign.bundle",
+          "metrics": {
+            "verified": true,
+            "signer_workflow": "release.yml",
+            "subject_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4"
+          }
+        },
+        "approval": {
+          "actor": "rey-reviewer",
+          "actor_role": "reviewer",
+          "tool": "manual-review",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/approval/review-1042.md",
+          "metrics": {
+            "approved_commit": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687"
+          }
+        }
+      }
+    },
+    {
+      "id": "missing-sast",
+      "title": "SAST evidence missing",
+      "description": "The SAST job never reported. A required gate with no evidence blocks the run.",
+      "expected": {
+        "pull_request": "block",
+        "deploy": "block"
+      },
+      "run": {
+        "repo": "acme/agent-platform",
+        "branch": "main",
+        "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+        "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+        "submitted_by": "ana-author"
+      },
+      "evidence": {
+        "lint": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "ruff",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/lint/ruff.txt",
+          "metrics": {
+            "errors": 0
+          }
+        },
+        "unit_tests": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "pytest",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/test/junit.xml",
+          "metrics": {
+            "passed": 84,
+            "failed": 0
+          }
+        },
+        "dependency_audit": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "pip-audit",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/deps/pip-audit.json",
+          "metrics": {
+            "critical": 0,
+            "high": 0
+          }
+        },
+        "secret_scan": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "gitleaks",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/secrets/gitleaks.json",
+          "metrics": {
+            "findings": 0
+          }
+        },
+        "container_build": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "docker-buildx",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+          "evidence_ref": "artifacts/image/build.json",
+          "metrics": {
+            "non_root": true
+          }
+        },
+        "sbom": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "syft",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+          "evidence_ref": "artifacts/sbom/sbom.cdx.json",
+          "metrics": {
+            "format": "cyclonedx-json",
+            "components": 142,
+            "subject_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4"
+          }
+        },
+        "signature": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "cosign",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+          "evidence_ref": "artifacts/sign/cosign.bundle",
+          "metrics": {
+            "verified": true,
+            "signer_workflow": "release.yml",
+            "subject_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4"
+          }
+        },
+        "approval": {
+          "actor": "rey-reviewer",
+          "actor_role": "reviewer",
+          "tool": "manual-review",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/approval/review-1042.md",
+          "metrics": {
+            "approved_commit": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687"
+          }
+        }
+      }
+    },
+    {
+      "id": "sast-high-finding",
+      "title": "High-severity SAST finding",
+      "description": "Bandit reports two high-severity findings. The SAST gate fails.",
+      "expected": {
+        "pull_request": "block",
+        "deploy": "block"
+      },
+      "run": {
+        "repo": "acme/agent-platform",
+        "branch": "main",
+        "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+        "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+        "submitted_by": "ana-author"
+      },
+      "evidence": {
+        "lint": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "ruff",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/lint/ruff.txt",
+          "metrics": {
+            "errors": 0
+          }
+        },
+        "unit_tests": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "pytest",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/test/junit.xml",
+          "metrics": {
+            "passed": 84,
+            "failed": 0
+          }
+        },
+        "sast": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "bandit",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/sast/bandit.json",
+          "metrics": {
+            "high": 2,
+            "medium": 0,
+            "low": 1
+          }
+        },
+        "dependency_audit": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "pip-audit",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/deps/pip-audit.json",
+          "metrics": {
+            "critical": 0,
+            "high": 0
+          }
+        },
+        "secret_scan": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "gitleaks",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/secrets/gitleaks.json",
+          "metrics": {
+            "findings": 0
+          }
+        },
+        "container_build": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "docker-buildx",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+          "evidence_ref": "artifacts/image/build.json",
+          "metrics": {
+            "non_root": true
+          }
+        },
+        "sbom": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "syft",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+          "evidence_ref": "artifacts/sbom/sbom.cdx.json",
+          "metrics": {
+            "format": "cyclonedx-json",
+            "components": 142,
+            "subject_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4"
+          }
+        },
+        "signature": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "cosign",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+          "evidence_ref": "artifacts/sign/cosign.bundle",
+          "metrics": {
+            "verified": true,
+            "signer_workflow": "release.yml",
+            "subject_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4"
+          }
+        },
+        "approval": {
+          "actor": "rey-reviewer",
+          "actor_role": "reviewer",
+          "tool": "manual-review",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/approval/review-1042.md",
+          "metrics": {
+            "approved_commit": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687"
+          }
+        }
+      }
+    },
+    {
+      "id": "stale-signature",
+      "title": "Signature bound to an older commit",
+      "description": "The signature was produced for an earlier commit. Provenance refuses it, even though it verified.",
+      "expected": {
+        "pull_request": "allow",
+        "deploy": "block"
+      },
+      "run": {
+        "repo": "acme/agent-platform",
+        "branch": "main",
+        "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+        "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+        "submitted_by": "ana-author"
+      },
+      "evidence": {
+        "lint": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "ruff",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/lint/ruff.txt",
+          "metrics": {
+            "errors": 0
+          }
+        },
+        "unit_tests": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "pytest",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/test/junit.xml",
+          "metrics": {
+            "passed": 84,
+            "failed": 0
+          }
+        },
+        "sast": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "bandit",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/sast/bandit.json",
+          "metrics": {
+            "high": 0,
+            "medium": 2,
+            "low": 5
+          }
+        },
+        "dependency_audit": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "pip-audit",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/deps/pip-audit.json",
+          "metrics": {
+            "critical": 0,
+            "high": 0
+          }
+        },
+        "secret_scan": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "gitleaks",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/secrets/gitleaks.json",
+          "metrics": {
+            "findings": 0
+          }
+        },
+        "container_build": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "docker-buildx",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+          "evidence_ref": "artifacts/image/build.json",
+          "metrics": {
+            "non_root": true
+          }
+        },
+        "sbom": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "syft",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+          "evidence_ref": "artifacts/sbom/sbom.cdx.json",
+          "metrics": {
+            "format": "cyclonedx-json",
+            "components": 142,
+            "subject_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4"
+          }
+        },
+        "signature": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "cosign",
+          "status": "passed",
+          "commit_sha": "9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b",
+          "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+          "evidence_ref": "artifacts/sign/cosign.bundle",
+          "metrics": {
+            "verified": true,
+            "signer_workflow": "release.yml",
+            "subject_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4"
+          }
+        },
+        "approval": {
+          "actor": "rey-reviewer",
+          "actor_role": "reviewer",
+          "tool": "manual-review",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/approval/review-1042.md",
+          "metrics": {
+            "approved_commit": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687"
+          }
+        }
+      }
+    },
+    {
+      "id": "unsigned-artifact",
+      "title": "Signature did not verify",
+      "description": "The image has no valid signature from the release workflow.",
+      "expected": {
+        "pull_request": "allow",
+        "deploy": "block"
+      },
+      "run": {
+        "repo": "acme/agent-platform",
+        "branch": "main",
+        "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+        "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+        "submitted_by": "ana-author"
+      },
+      "evidence": {
+        "lint": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "ruff",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/lint/ruff.txt",
+          "metrics": {
+            "errors": 0
+          }
+        },
+        "unit_tests": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "pytest",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/test/junit.xml",
+          "metrics": {
+            "passed": 84,
+            "failed": 0
+          }
+        },
+        "sast": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "bandit",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/sast/bandit.json",
+          "metrics": {
+            "high": 0,
+            "medium": 2,
+            "low": 5
+          }
+        },
+        "dependency_audit": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "pip-audit",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/deps/pip-audit.json",
+          "metrics": {
+            "critical": 0,
+            "high": 0
+          }
+        },
+        "secret_scan": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "gitleaks",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/secrets/gitleaks.json",
+          "metrics": {
+            "findings": 0
+          }
+        },
+        "container_build": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "docker-buildx",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+          "evidence_ref": "artifacts/image/build.json",
+          "metrics": {
+            "non_root": true
+          }
+        },
+        "sbom": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "syft",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+          "evidence_ref": "artifacts/sbom/sbom.cdx.json",
+          "metrics": {
+            "format": "cyclonedx-json",
+            "components": 142,
+            "subject_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4"
+          }
+        },
+        "signature": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "cosign",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+          "evidence_ref": "artifacts/sign/cosign.bundle",
+          "metrics": {
+            "verified": false,
+            "signer_workflow": "release.yml",
+            "subject_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4"
+          }
+        },
+        "approval": {
+          "actor": "rey-reviewer",
+          "actor_role": "reviewer",
+          "tool": "manual-review",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/approval/review-1042.md",
+          "metrics": {
+            "approved_commit": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687"
+          }
+        }
+      }
+    },
+    {
+      "id": "self-approved",
+      "title": "Submitter approved their own run",
+      "description": "The approval record's actor is the person who submitted the run. Four-eyes review refuses it.",
+      "expected": {
+        "pull_request": "allow",
+        "deploy": "block"
+      },
+      "run": {
+        "repo": "acme/agent-platform",
+        "branch": "main",
+        "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+        "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+        "submitted_by": "ana-author"
+      },
+      "evidence": {
+        "lint": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "ruff",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/lint/ruff.txt",
+          "metrics": {
+            "errors": 0
+          }
+        },
+        "unit_tests": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "pytest",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/test/junit.xml",
+          "metrics": {
+            "passed": 84,
+            "failed": 0
+          }
+        },
+        "sast": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "bandit",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/sast/bandit.json",
+          "metrics": {
+            "high": 0,
+            "medium": 2,
+            "low": 5
+          }
+        },
+        "dependency_audit": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "pip-audit",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/deps/pip-audit.json",
+          "metrics": {
+            "critical": 0,
+            "high": 0
+          }
+        },
+        "secret_scan": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "gitleaks",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/secrets/gitleaks.json",
+          "metrics": {
+            "findings": 0
+          }
+        },
+        "container_build": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "docker-buildx",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+          "evidence_ref": "artifacts/image/build.json",
+          "metrics": {
+            "non_root": true
+          }
+        },
+        "sbom": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "syft",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+          "evidence_ref": "artifacts/sbom/sbom.cdx.json",
+          "metrics": {
+            "format": "cyclonedx-json",
+            "components": 142,
+            "subject_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4"
+          }
+        },
+        "signature": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "cosign",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+          "evidence_ref": "artifacts/sign/cosign.bundle",
+          "metrics": {
+            "verified": true,
+            "signer_workflow": "release.yml",
+            "subject_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4"
+          }
+        },
+        "approval": {
+          "actor": "ana-author",
+          "actor_role": "reviewer",
+          "tool": "manual-review",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/approval/review-1042.md",
+          "metrics": {
+            "approved_commit": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687"
+          }
+        }
+      }
+    },
+    {
+      "id": "pending-approval",
+      "title": "No human approval yet",
+      "description": "Every automated gate passed, but no approval has been recorded for this commit.",
+      "expected": {
+        "pull_request": "allow",
+        "deploy": "block"
+      },
+      "run": {
+        "repo": "acme/agent-platform",
+        "branch": "main",
+        "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+        "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+        "submitted_by": "ana-author"
+      },
+      "evidence": {
+        "lint": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "ruff",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/lint/ruff.txt",
+          "metrics": {
+            "errors": 0
+          }
+        },
+        "unit_tests": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "pytest",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/test/junit.xml",
+          "metrics": {
+            "passed": 84,
+            "failed": 0
+          }
+        },
+        "sast": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "bandit",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/sast/bandit.json",
+          "metrics": {
+            "high": 0,
+            "medium": 2,
+            "low": 5
+          }
+        },
+        "dependency_audit": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "pip-audit",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/deps/pip-audit.json",
+          "metrics": {
+            "critical": 0,
+            "high": 0
+          }
+        },
+        "secret_scan": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "gitleaks",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/secrets/gitleaks.json",
+          "metrics": {
+            "findings": 0
+          }
+        },
+        "container_build": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "docker-buildx",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+          "evidence_ref": "artifacts/image/build.json",
+          "metrics": {
+            "non_root": true
+          }
+        },
+        "sbom": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "syft",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+          "evidence_ref": "artifacts/sbom/sbom.cdx.json",
+          "metrics": {
+            "format": "cyclonedx-json",
+            "components": 142,
+            "subject_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4"
+          }
+        },
+        "signature": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "cosign",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "image_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+          "evidence_ref": "artifacts/sign/cosign.bundle",
+          "metrics": {
+            "verified": true,
+            "signer_workflow": "release.yml",
+            "subject_digest": "sha256:a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4"
+          }
+        }
+      }
+    },
+    {
+      "id": "pull-request-only",
+      "title": "Pull request checks only",
+      "description": "A pull request has the fast checks. The deploy profile needs packaging and release gates it does not have.",
+      "expected": {
+        "pull_request": "allow",
+        "deploy": "block"
+      },
+      "run": {
+        "repo": "acme/agent-platform",
+        "branch": "main",
+        "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+        "image_digest": null,
+        "submitted_by": "ana-author"
+      },
+      "evidence": {
+        "lint": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "ruff",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/lint/ruff.txt",
+          "metrics": {
+            "errors": 0
+          }
+        },
+        "unit_tests": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "pytest",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/test/junit.xml",
+          "metrics": {
+            "passed": 84,
+            "failed": 0
+          }
+        },
+        "sast": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "bandit",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/sast/bandit.json",
+          "metrics": {
+            "high": 0,
+            "medium": 2,
+            "low": 5
+          }
+        },
+        "dependency_audit": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "pip-audit",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/deps/pip-audit.json",
+          "metrics": {
+            "critical": 0,
+            "high": 0
+          }
+        },
+        "secret_scan": {
+          "actor": "ci-pipeline",
+          "actor_role": "author",
+          "tool": "gitleaks",
+          "status": "passed",
+          "commit_sha": "4f1c2a9b8e7d6c5b4a392817f0e1d2c3b4a59687",
+          "evidence_ref": "artifacts/secrets/gitleaks.json",
+          "metrics": {
+            "findings": 0
+          }
+        }
+      }
+    }
+  ]
+}

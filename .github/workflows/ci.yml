@@ -1,0 +1,196 @@
+# Continuous integration: every pull request and every push to main runs these checks.
+# Each job produces evidence (a report file) that the policy engine in the p46 API checks against the commit.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint and format
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install ruff
+        run: python -m pip install "ruff>=0.11,<1"
+      - name: Ruff check
+        working-directory: backend
+        run: ruff check app tests --output-format github
+
+  unit-tests:
+    name: Unit and API tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: p46_test
+          POSTGRES_USER: p46
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U p46 -d p46_test" --health-interval 2s --health-timeout 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql+asyncpg://p46:ci-only-password@127.0.0.1:5432/p46_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install backend with test extras
+        working-directory: backend
+        run: python -m pip install ".[test]"
+      - name: Run pytest and write a JUnit report
+        working-directory: backend
+        run: python -m pytest -q --junitxml=artifacts-junit.xml
+      - name: Upload the test report as evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-tests-evidence
+          path: backend/artifacts-junit.xml
+          retention-days: 30
+
+  frontend:
+    name: Frontend typecheck, tests and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install
+        working-directory: frontend
+        run: npm ci
+      - name: Typecheck, test and build
+        working-directory: frontend
+        run: |
+          node node_modules/typescript/bin/tsc --noEmit
+          node node_modules/vitest/vitest.mjs run
+          node node_modules/vite/bin/vite.js build
+
+  sast-bandit:
+    name: Static analysis (bandit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install bandit
+        run: python -m pip install "bandit>=1.7,<2"
+      - name: Write the JSON evidence (all severities)
+        run: |
+          mkdir -p evidence
+          bandit -r backend/app -f json -o evidence/bandit.json || true
+      - name: Fail on high-severity findings
+        run: bandit -r backend/app --severity-level high -q
+      - name: Upload the SAST evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sast-evidence
+          path: evidence/bandit.json
+          retention-days: 30
+
+  dependency-audit:
+    name: Dependency audit (pip-audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install the backend and pip-audit
+        working-directory: backend
+        run: python -m pip install ".[test]" "pip-audit>=2.7,<3"
+      - name: Audit installed dependencies
+        run: |
+          mkdir -p evidence
+          pip-audit --format json --output evidence/pip-audit.json || (cat evidence/pip-audit.json; exit 1)
+      - name: Upload the dependency evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-evidence
+          path: evidence/pip-audit.json
+          retention-days: 30
+
+  secret-scan:
+    name: Secret scanning (gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # scan the full history, not just the tip
+      - name: Run gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  container-build:
+    name: Container build
+    needs: [lint, unit-tests, frontend, sast-bandit, dependency-audit, secret-scan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the API image
+        run: docker build -t p46-api:ci backend
+      - name: Record the image digest (content address)
+        run: |
+          mkdir -p evidence
+          docker inspect --format '{{.Id}}' p46-api:ci > evidence/image-digest.txt
+          cat evidence/image-digest.txt
+      - name: Save the image for the SBOM job
+        run: docker save p46-api:ci -o evidence/image.tar
+      - name: Upload the image and digest
+        uses: actions/upload-artifact@v4
+        with:
+          name: image-evidence
+          path: evidence/
+          retention-days: 7
+
+  sbom:
+    name: SBOM (CycloneDX)
+    needs: [container-build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: image-evidence
+          path: evidence/
+      - name: Load the image
+        run: docker load -i evidence/image.tar
+      - name: Generate the SBOM from the image
+        uses: anchore/sbom-action@v0
+        with:
+          image: p46-api:ci
+          format: cyclonedx-json
+          output-file: evidence/sbom.cdx.json
+          upload-artifact: false
+      - name: Upload the SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-evidence
+          path: evidence/sbom.cdx.json
+          retention-days: 90

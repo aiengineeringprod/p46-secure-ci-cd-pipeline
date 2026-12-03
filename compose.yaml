@@ -1,0 +1,83 @@
+name: p46-secure-ci-cd-pipeline
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: p46
+      POSTGRES_USER: p46
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U p46 -d p46"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+asyncpg://p46:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/p46
+      AUTH_KEYS: ${AUTH_KEYS:?Set AUTH_KEYS in .env (see .env.example)}
+      FIXTURE_MODE: ${FIXTURE_MODE:-true}
+      DEPLOY_FIXTURE_MODE: ${DEPLOY_FIXTURE_MODE:-ok}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tracing:4318
+    ports:
+      - "127.0.0.1:8246:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  ui:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:5246:8080"
+    environment:
+      BACKEND_UPSTREAM: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+  tracing:
+    image: jaegertracing/all-in-one:1.64.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "127.0.0.1:16746:16686"
+    restart: unless-stopped
+  api-tests:
+    build:
+      context: ./backend
+      target: test
+    profiles: [test]
+    environment:
+      TEST_DATABASE_URL: postgresql+asyncpg://p46:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@test-db:5432/p46_test
+    depends_on:
+      test-db:
+        condition: service_healthy
+  ui-tests:
+    build:
+      context: ./frontend
+      target: test
+    profiles: [test]
+  test-db:
+    image: postgres:16-alpine
+    profiles: [test]
+    environment:
+      POSTGRES_DB: p46_test
+      POSTGRES_USER: p46
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U p46 -d p46_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  postgres-data:

@@ -1,0 +1,88 @@
+# Release: sign the SBOM, check the policy, then deploy only after a human approves in the `production` environment.
+# The `production` environment is configured in GitHub with required reviewers. Until a reviewer approves,
+# the deploy job waits and never starts. The reviewer must not be the person who pushed the tag.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "p46 pipeline run id to deploy (must already pass the deploy profile)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    name: Sign the SBOM (keyless, Sigstore)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write  # keyless signing with the workflow's OIDC identity
+    steps:
+      - uses: actions/checkout@v4
+      - uses: sigstore/cosign-installer@v3
+      - name: Build the image and SBOM for this tag
+        run: |
+          docker build -t p46-api:release backend
+          mkdir -p evidence
+          docker inspect --format '{{.Id}}' p46-api:release > evidence/image-digest.txt
+      - name: Generate the SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          image: p46-api:release
+          format: cyclonedx-json
+          output-file: evidence/sbom.cdx.json
+          upload-artifact: false
+      - name: Sign the SBOM blob (documented signing step)
+        # Keyless signing records the workflow identity (release.yml) in the Sigstore log. Verification:
+        #   cosign verify-blob --bundle sbom.cdx.sigstore.json --certificate-identity-regexp '.*release.yml.*' \
+        #     --certificate-oidc-issuer https://token.actions.githubusercontent.com evidence/sbom.cdx.json
+        run: cosign sign-blob --yes evidence/sbom.cdx.json --bundle evidence/sbom.cdx.sigstore.json
+      - name: Upload the signed release evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-evidence
+          path: evidence/
+          retention-days: 90
+
+  policy-check:
+    name: Policy check (deploy profile)
+    needs: [sign]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Ask the p46 gate whether the run may deploy
+        env:
+          P46_API_URL: ${{ vars.P46_API_URL }}
+          P46_RUN_ID: ${{ inputs.run_id || vars.P46_RUN_ID }}
+          P46_READER_KEY: ${{ secrets.P46_READER_KEY }}
+        run: |
+          curl --fail --silent --show-error -X POST \
+            -H "X-API-Key: ${P46_READER_KEY}" \
+            "${P46_API_URL}/api/v1/pipeline/runs/${P46_RUN_ID}/evaluate?profile=deploy" \
+            | tee policy-decision.json
+          grep -q '"decision":"allow"' policy-decision.json
+
+  deploy:
+    name: Deploy (approval required)
+    needs: [sign, policy-check]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production  # GitHub pauses here until a required reviewer approves
+    steps:
+      - name: Deploy through the p46 gate
+        env:
+          P46_API_URL: ${{ vars.P46_API_URL }}
+          P46_RUN_ID: ${{ inputs.run_id || vars.P46_RUN_ID }}
+          P46_OPERATOR_KEY: ${{ secrets.P46_OPERATOR_KEY }}
+        run: |
+          # The gate re-evaluates the deploy profile. A block returns 422 and nothing is deployed.
+          curl --fail --silent --show-error -X POST \
+            -H "X-API-Key: ${P46_OPERATOR_KEY}" \
+            -H "Idempotency-Key: release-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            "${P46_API_URL}/api/v1/pipeline/runs/${P46_RUN_ID}/deploy"
