@@ -6,10 +6,11 @@ import Knowledge from "./Knowledge";
 import Policy from "./Policy";
 import PipelineRun from "./PipelineRun";
 import Quiz from "./Quiz";
+import BookLink from "./BookLink";
 import type { MeView } from "./types";
 
 const workspacePages = ["Pipeline Run", "Gate Policy"];
-const knowledgePages = ["About this Project", "Code Explained", "Tools & Frameworks", "Term Glossary", "API Explorer"];
+const knowledgePages = ["About this Project", "From the Book", "Code Explained", "Tools & Frameworks", "Term Glossary", "API Explorer"];
 const pageIcons: Record<string, typeof Info> = {
   "Pipeline Run": Workflow, "Gate Policy": FileCheck2,
   "About this Project": Info, "Code Explained": Code2, "Tools & Frameworks": Layers,
@@ -105,7 +106,8 @@ export default function App() {
             <Knowledge page={page} apiKey={apiKey} />
           )}
           {page === "API Explorer" && <ApiExplorer />}
-          {page === "Check My Understanding" && <Quiz />}
+          {page === "From the Book" && <BookLink />}
+        {page === "Check My Understanding" && <Quiz />}
         </main>
         <footer>
           <span>P46 Secure CI/CD Pipeline Gate</span>
