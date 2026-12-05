@@ -28,7 +28,7 @@ jobs:
       - uses: sigstore/cosign-installer@v3
       - name: Build the image and SBOM for this tag
         run: |
-          docker build -t p46-api:release backend
+          docker build -f backend/Dockerfile -t p46-api:release .
           mkdir -p evidence
           docker inspect --format '{{.Id}}' p46-api:release > evidence/image-digest.txt
       - name: Generate the SBOM

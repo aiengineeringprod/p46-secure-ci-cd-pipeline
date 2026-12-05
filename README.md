@@ -13,9 +13,15 @@ open http://127.0.0.1:5246  # paste the operator key from .env, then click "Load
 - UI: http://127.0.0.1:5246 · API: http://127.0.0.1:8246 · Swagger: http://127.0.0.1:8246/docs · Jaeger: http://127.0.0.1:16746
 - Tests in containers: `docker compose --profile test run --rm api-tests` and `docker compose --profile test run --rm ui-tests`.
 
-**Status:** Docker was not responding in the environment where this project was built, so `docker compose config` and `up --build` were **not run**. See [docs/verification.md](docs/verification.md).
+**Verification:** the original native build did not run Compose while Docker was unavailable.
+See [the verification report](docs/verification.md) for newer isolated fixture container evidence.
 
 ## Screenshots
+
+Current fixture Compose browser capture: [connected pipeline and deploy gates](docs/screenshots/container-pipeline.png).
+API images build from the project root with `-f backend/Dockerfile`. The test
+image includes repository-relative workflow files, so workflow tests cannot
+silently skip; local environment files and dependency caches are excluded.
 
 | | |
 |---|---|
@@ -111,12 +117,12 @@ The [Compose CI workflow](.github/workflows/compose-ci.yml) runs on pull request
 pushes to `main`/`master`, and manual dispatch. It builds images, executes backend
 and frontend tests, starts a fresh fixture stack, and checks readiness, OpenAPI
 and Swagger through the UI proxy.
-Browser scenarios are not part of this project's baseline CI gate.
+This project also runs Playwright scenarios; install frontend dependencies and Chromium before running locally.
 
 Run the same checks from this project directory:
 
 ```bash
-python3 .github/scripts/compose_ci.py --project-id p46
+python3 .github/scripts/compose_ci.py --project-id p46 --browser
 ```
 
 CI generates temporary credentials from `.env.example`; it does not read or

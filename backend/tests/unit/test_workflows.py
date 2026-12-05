@@ -1,7 +1,7 @@
 """Validate the GitHub Actions workflows: YAML parses, the required shape is present, and the gates are wired.
 
-The workflows live in .github/workflows at the project root. The test skips when they are not present, for
-example inside the backend image, which copies only the backend folder.
+The workflows live in .github/workflows at the project root. Run from a complete checkout;
+the test image preserves this repository-relative layout.
 """
 
 from pathlib import Path
@@ -15,8 +15,7 @@ REQUIRED_RELEASE_JOBS = {"sign", "deploy"}
 
 
 def _load(name: str) -> dict:
-    if not WORKFLOWS.is_dir():
-        pytest.skip("workflow folder not present in this build context")
+    assert WORKFLOWS.is_dir(), "Workflow files must be included in the checkout or test image"
     return yaml.safe_load((WORKFLOWS / name).read_text(encoding="utf-8"))
 
 

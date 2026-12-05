@@ -1,5 +1,48 @@
 # Verification
 
+## Current fixture Compose/browser release
+
+Run date: 2026-12-05. Namespace: `ci-p46-e588837813a5`.
+Source SHA-256: `0240771ff45cfc03b51b3d2c560271ea8cae3d0b662f904104b3d686ac2f697e`.
+The fingerprint matched before/after verification.
+
+| Check | Result |
+|---|---|
+| Compose configuration, image builds and readiness | passed |
+| Backend tests, including workflow structural checks | **114 passed, zero skipped** |
+| Frontend tests/build/type check | **19 passed, zero skipped** |
+| Chromium browser scenarios | **4 passed, zero skipped** |
+| Public readiness, OpenAPI and Swagger | passed; **15 paths** |
+| Complete backend `ruff check app tests` | passed |
+| Owned stack and temporary-volume cleanup | passed |
+
+```bash
+python3 .github/scripts/compose_ci.py --project-id p46 --browser
+```
+
+The test image now preserves the repository-relative workflow directory; the
+11 formerly skipped workflow tests execute and missing workflow files fail explicitly.
+Compose and the existing build/release workflow commands use the project-root
+Docker context; environment files and dependency caches are excluded. Runtime
+images do not include the test-stage workflow copies.
+
+The standalone verifier exports fresh operator/author/reviewer/reader keys for the
+configured operator's tenant. The authenticated browser scenario cannot silently
+skip for missing credentials. It loads fixture pipeline runs and verifies the stage
+track and gate table; the other scenarios verify refused credentials, Knowledge Base
+menu order and seven-answer quiz grading.
+The [working container screenshot](screenshots/container-pipeline.png) and
+[JSON/log evidence](../../../quality/ci-checks/p46-browser-release/results.json)
+are retained. Earlier screenshots below remain historical native captures.
+
+This is fixture working-tree evidence, not a clean checkout or hosted Actions run.
+Structural workflow tests do not execute CodeQL, dependency/secret scanning,
+SBOM generation, signing or live deployment. Azure, external deployment targets,
+collector queries, load thresholds and independent sign-off remain unverified.
+Existing databases/volumes were preserved.
+
+## Historical native evidence
+
 Status key: **verified** = run in this environment and passing. **partial** = verified in part; the gap is listed. **not run** = not executed here.
 
 ## What was run
@@ -53,7 +96,7 @@ The workspace path contains a colon, which breaks Vitest's jsdom suites and Vite
 - **Evidence from another commit is blocked:** `test_evidence_bound_to_another_commit_blocks_even_when_it_passed` and the `stale-signature` scenario.
 - **Four eyes:** `test_the_submitter_cannot_approve_their_own_run_through_the_api`, `test_approval` cases in `test_gate_checks.py`.
 
-## Not verified
+## Not verified during the historical native run
 
 - Docker Compose: not run (engine unresponsive). `docker compose config`, `up --build`, and the `/health/ready` check through the containers were not executed. The Dockerfiles were not built.
 - Azure: not reachable. Live Azure OpenAI, Container Apps and PostgreSQL Flexible Server were not used. Bicep was not deployed or validated with `az bicep build`.

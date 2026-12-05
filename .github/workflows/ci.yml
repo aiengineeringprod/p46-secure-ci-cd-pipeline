@@ -154,7 +154,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build the API image
-        run: docker build -t p46-api:ci backend
+        run: docker build -f backend/Dockerfile -t p46-api:ci .
       - name: Record the image digest (content address)
         run: |
           mkdir -p evidence

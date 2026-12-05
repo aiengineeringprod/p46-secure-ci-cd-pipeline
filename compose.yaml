@@ -15,7 +15,9 @@ services:
       retries: 20
     restart: unless-stopped
   api:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     environment:
       DATABASE_URL: postgresql+asyncpg://p46:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/p46
       AUTH_KEYS: ${AUTH_KEYS:?Set AUTH_KEYS in .env (see .env.example)}
@@ -52,7 +54,8 @@ services:
     restart: unless-stopped
   api-tests:
     build:
-      context: ./backend
+      context: .
+      dockerfile: backend/Dockerfile
       target: test
     profiles: [test]
     environment:
